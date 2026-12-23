@@ -1,7 +1,7 @@
 import os
 from functools import wraps
 import requests
-from flask import session, request, redirect, url_for, jsonify
+from flask import current_app, session, request, redirect, url_for, jsonify
 
 
 def is_github_oauth_configured() -> bool:
@@ -16,8 +16,13 @@ def get_authenticated_user():
     auth_header = request.headers.get("Authorization", "")
     if auth_header.startswith("Bearer "):
         token = auth_header.split(" ", 1)[1].strip()
-        if token == "dev-local-token" and not is_github_oauth_configured():
-            return {"id": "local_dev_user", "login": "dev_user"}
+        if token == "dev-local-token":
+            if (
+                current_app.config.get("LOCAL_AUTH_ENABLED", False)
+                and not is_github_oauth_configured()
+            ):
+                return {"id": "local_dev_user", "login": "dev_user"}
+            return None
 
         resp = requests.get(
             "https://github.com",

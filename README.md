@@ -5,8 +5,8 @@ A Flask application for uploading files, scanning them before storage, encryptin
 ## Features
 
 - AES-256-GCM file encryption with a random salt and nonce; the encryption key is derived from the file password using PBKDF2-HMAC-SHA256.
-- Upload scanning with an optional local ClamAV daemon. If ClamAV is unavailable, the built-in scanner checks for the EICAR test signature and executable file headers; this fallback is a heuristic, not a complete malware scanner.
-- GitHub OAuth login, or a local development login when GitHub OAuth credentials are not configured.
+- Upload scanning with a local ClamAV daemon. The built-in scanner rejects known EICAR and executable signatures, and uploads are rejected if ClamAV is unavailable or returns an inconclusive result.
+- GitHub OAuth login, or local development login when `APP_ENV=development` and GitHub OAuth credentials are not configured.
 - Per-user encrypted storage and decrypted staging directories. Decrypted files are removed when the user logs out.
 - A command-line client for uploading, retrieving, downloading, listing, and deleting files.
 
@@ -14,7 +14,7 @@ A Flask application for uploading files, scanning them before storage, encryptin
 
 - Python 3.8 or later
 - Dependencies listed in `requirements.txt`
-- Optional: ClamAV with `clamd` listening on `127.0.0.1:3310`
+- ClamAV with `clamd` listening on `127.0.0.1:3310` to accept file uploads
 
 ## Setup
 
@@ -38,7 +38,7 @@ python -m pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Edit `.env` and set `SECRET_KEY` to a strong, random value. To generate one:
+For local development, set `APP_ENV=development` in `.env`. Set `SECRET_KEY` to a strong, random value. To generate one:
 
 ```sh
 python -c "import secrets; print(secrets.token_hex(32))"
@@ -46,13 +46,15 @@ python -c "import secrets; print(secrets.token_hex(32))"
 
 ### Local development login
 
-Leave `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` blank in `.env`. Start the app and use the local development login form:
+Leave `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` blank in `.env`. With `APP_ENV=development`, start the app and use the local development login form:
 
 ```sh
 python run.py
 ```
 
 Open <http://127.0.0.1:5000/>.
+
+Local development login is a shared development identity; the entered username is only a display name.
 
 ### GitHub OAuth login
 
@@ -62,7 +64,9 @@ Create a GitHub OAuth App and set its authorization callback URL to:
 http://127.0.0.1:5000/authorize
 ```
 
-Set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` in `.env`, then run `python run.py`. Use the same hostname (`127.0.0.1` or `localhost`) that is registered in the OAuth App callback URL when opening the application.
+Set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` in `.env`, then run `python run.py`. For local HTTP testing, use `APP_ENV=development`; use the same hostname (`127.0.0.1` or `localhost`) that is registered in the OAuth App callback URL when opening the application.
+
+For deployment, set `APP_ENV=production`, configure a strong `SECRET_KEY` that is stable across all application workers, and serve the app over HTTPS. Production mode disables local authentication and marks session cookies `Secure`.
 
 ## Using the web app
 
@@ -75,7 +79,7 @@ The maximum upload size is 16 MB. Encrypted files are stored under `app/upload_f
 
 ## Command-line client
 
-Run commands from the project root. The client defaults to `http://127.0.0.1:5000` and the `dev-local-token`, which is accepted only when GitHub OAuth is not configured.
+Run commands from the project root. The client defaults to `http://127.0.0.1:5000` and the `dev-local-token`, which is accepted only when `APP_ENV=development` and GitHub OAuth is not configured.
 
 ```sh
 python misc/command_line_operator.py list

@@ -5,12 +5,14 @@
   <p>AES-256-GCM encryption at rest with pre-storage malware scanning.</p>
   {% if oauth_enabled %}
     <a href="{{ url_for('main.login_github') }}"><button>Sign in with GitHub</button></a>
-  {% else %}
+  {% elif local_auth_enabled %}
     <form method="POST" class="row">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="text" name="username" placeholder="Local Dev Username" value="dev_user" required>
       <button type="submit">Enter Local Dev Session</button>
     </form>
+  {% else %}
+    <p>Sign-in is unavailable. Configure GitHub OAuth or enable local authentication in development.</p>
   {% endif %}
 </div>
 {% endblock %}
