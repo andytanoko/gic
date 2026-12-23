@@ -14,12 +14,16 @@ DANGEROUS_HEADERS = (
 
 def scan_file_bytes(data: bytes, filename: str) -> Tuple[bool, str]:
     """
-    Scans uploaded file bytes before encryption/storage.
-    1. Attempts local ClamAV daemon (clamd on 127.0.0.1:3310).
-    2. Falls back to built-in EICAR + executable magic-byte scanner if ClamAV is not running.
-    Returns (is_clean, message).
+    Checks known signatures, then requires ClamAV to verify uploads.
+    Returns (is_clean, message); scanner failures reject the upload.
     """
-    # 1. Try ClamAV daemon if available
+    if EICAR_SIGNATURE in data:
+        return False, "Malware detected: EICAR-Test-Signature"
+
+    for header in DANGEROUS_HEADERS:
+        if data.startswith(header):
+            return False, "Blocked: Embedded executable binary header detected"
+
     try:
         with socket.create_connection(("127.0.0.1", 3310), timeout=1.5) as sock:
             sock.sendall(b"zINSTREAM\0")
@@ -28,17 +32,9 @@ def scan_file_bytes(data: bytes, filename: str) -> Tuple[bool, str]:
             response = sock.recv(1024).decode("utf-8", errors="ignore").strip("\0\n ")
             if "FOUND" in response:
                 return False, f"ClamAV detected malware: {response}"
-            if "OK" in response:
+            if response.endswith(": OK"):
                 return True, "Clean (ClamAV verified)"
     except (OSError, socket.timeout):
-        pass  # ClamAV daemon not running; run built-in scanner
+        return False, "ClamAV is unavailable; upload rejected."
 
-    # 2. Built-in signature & magic-byte heuristic check
-    if EICAR_SIGNATURE in data:
-        return False, "Malware detected: EICAR-Test-Signature"
-
-    for header in DANGEROUS_HEADERS:
-        if data.startswith(header):
-            return False, "Blocked: Embedded executable binary header detected"
-
-    return True, "Clean (Heuristic verified)"
+    return False, "ClamAV returned an inconclusive result; upload rejected."
