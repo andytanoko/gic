@@ -1,0 +1,16 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="card">
+  <h1>Secure File Storage System</h1>
+  <p>AES-256-GCM encryption at rest with pre-storage malware scanning.</p>
+  {% if oauth_enabled %}
+    <a href="{{ url_for('main.login_github') }}"><button>Sign in with GitHub</button></a>
+  {% else %}
+    <form method="POST" class="row">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="text" name="username" placeholder="Local Dev Username" value="dev_user" required>
+      <button type="submit">Enter Local Dev Session</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}
