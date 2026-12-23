@@ -1,4 +1,5 @@
 .env
 __pycache__/
 app/decrypted_file/
+app/upload_files/
 logs/**
