@@ -1,0 +1,9 @@
+# Allow only what the image needs, so secrets and user files cannot be copied in.
+*
+!requirements.txt
+!requirements-docker.txt
+!run.py
+!app
+app/upload_files
+app/decrypted_file
+**/__pycache__

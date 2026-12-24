@@ -7,7 +7,11 @@ class SSFSClient:
     def __init__(self, base_url: str, token: str):
         self.base_url = base_url.rstrip("/")
         self.session = requests.Session()
-        self.session.headers.update({"Authorization": f"Bearer {token}"})
+        # Over HTTPS the server rejects state-changing requests without a same-origin Referer.
+        referer = self.base_url
+        if referer.startswith("https://"):
+            referer = referer.replace(":443", "", 1)
+        self.session.headers.update({"Authorization": f"Bearer {token}", "Referer": f"{referer}/"})
 
     def _fetch_csrf(self) -> str:
         resp = self.session.get(f"{self.base_url}/csrf_token")
@@ -24,6 +28,7 @@ class SSFSClient:
                 files={"file": (os.path.basename(filepath), f)},
                 data={"password": password},
             )
+        resp.raise_for_status()
         print(resp.status_code, resp.json())
 
     def retrieve(self, filename: str, password: str):
@@ -32,24 +37,25 @@ class SSFSClient:
             f"{self.base_url}/file_retrieve/{filename}",
             data={"password": password},
         )
+        resp.raise_for_status()
         print(resp.status_code, resp.json())
 
     def download(self, filename: str, output_path: str):
         resp = self.session.get(f"{self.base_url}/file_download/{filename}")
-        if resp.status_code == 200:
-            with open(output_path, "wb") as f:
-                f.write(resp.content)
-            print(f"Saved to {output_path}")
-        else:
-            print(resp.status_code, resp.text)
+        resp.raise_for_status()
+        with open(output_path, "wb") as f:
+            f.write(resp.content)
+        print(f"Saved to {output_path}")
 
     def list_files(self):
         resp = self.session.get(f"{self.base_url}/file_list")
+        resp.raise_for_status()
         print(resp.status_code, resp.json())
 
     def delete(self, filename: str):
         self._fetch_csrf()
         resp = self.session.delete(f"{self.base_url}/file_delete/{filename}")
+        resp.raise_for_status()
         print(resp.status_code, resp.json())
 
 

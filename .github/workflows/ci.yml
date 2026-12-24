@@ -5,8 +5,8 @@ on:
     paths:
       - "ASSESSMENT.md"
       - "app/**"
+      - "misc/**"
       - "tests/**"
-      - "templates/**"
       - ".env.example"
       - "requirements.txt"
       - "run.py"
@@ -15,8 +15,8 @@ on:
     paths:
       - "ASSESSMENT.md"
       - "app/**"
+      - "misc/**"
       - "tests/**"
-      - "templates/**"
       - ".env.example"
       - "requirements.txt"
       - "run.py"
@@ -29,14 +29,24 @@ permissions:
 jobs:
   security-and-tests:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # setup-python does not provide 3.9.5 builds for current Ubuntu runners.
+          - python: "3.9.5"
+            image: python:3.9.5-buster
+            bandit: "1.8.6"
+            pip-audit: "2.9.0"
+          - python: "3.15.3"
+            image: python:3.15.3
+            bandit: "1.9.4"
+            pip-audit: "2.10.1"
+    name: security-and-tests (Python ${{ matrix.python }})
+    container: ${{ matrix.image }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
 
       - name: Install project dependencies
         run: python -m pip install -r requirements.txt
@@ -48,7 +58,8 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - name: Install security scanners
-        run: python -m pip install bandit==1.9.4 pip-audit==2.10.1
+        # The older pins support Python 3.9; Bandit 1.8.6 fails on Python 3.15.
+        run: python -m pip install bandit==${{ matrix.bandit }} pip-audit==${{ matrix.pip-audit }}
 
       - name: Scan application code
         run: bandit -ll -r app

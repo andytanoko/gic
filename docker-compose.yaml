@@ -1,0 +1,21 @@
+services:
+  app:
+    build: .
+    # Loopback only: in development mode the local login must not be reachable from the network.
+    ports:
+      - "127.0.0.1:5000:5000"
+    env_file: .env
+    environment:
+      # Gunicorn drops headers containing underscores by default; this keeps the `csrf_token` header
+      # for local use. Remove it if the app is placed behind a proxy or published to a network.
+      GUNICORN_CMD_ARGS: "--header-map dangerous"
+    volumes:
+      - uploads:/srv/app/app/upload_files
+      - logs:/srv/app/logs
+      # Uncomment when SSL_CERT_PATH or REQUESTS_CA_BUNDLE is set to cacert.pem:
+      # - ./cacert.pem:/srv/app/cacert.pem:ro
+    restart: unless-stopped
+
+volumes:
+  uploads:
+  logs:

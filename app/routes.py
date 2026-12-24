@@ -1,15 +1,18 @@
 import os
 import re
+from urllib.parse import urlsplit
+import requests
+from authlib.integrations.base_client.errors import OAuthError
 from flask import (
     Blueprint, render_template, request, redirect, url_for,
-    session, jsonify, send_file, current_app, flash
+    jsonify, send_file, current_app, flash
 )
 from flask_wtf.csrf import generate_csrf
 from cryptography.exceptions import InvalidTag
 from . import github_oauth
-from .oauth import login_required, is_github_oauth_configured
+from .oauth import login_required, is_github_oauth_configured, parse_github_profile
+from .sessions import start_user_session, revoke_user_session
 from .utils import validate_and_sanitize_filename
-from .scanner import scan_file_bytes
 from .encryption import encrypt_bytes, decrypt_bytes
 
 main_bp = Blueprint("main", __name__)
@@ -33,9 +36,7 @@ def _is_api_request() -> bool:
 
 @main_bp.route("/")
 def index():
-    if "user" in session:
-        return redirect(url_for("main.dashboard"))
-    return redirect(url_for("main.login"))
+    return redirect(url_for("main.dashboard"))
 
 
 @main_bp.route("/login", methods=["GET", "POST"])
@@ -47,8 +48,7 @@ def login():
         if not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", username):
             flash("Use 1-64 letters, numbers, dots, underscores, or hyphens.", "error")
             return redirect(url_for("main.login"))
-        session.clear()
-        session["user"] = {"id": "local_dev_user", "login": username}
+        start_user_session({"id": "local_dev_user", "login": username})
         return redirect(url_for("main.dashboard"))
     status = 403 if request.method == "POST" else 200
     return render_template(
@@ -62,29 +62,47 @@ def login():
 def login_github():
     if not is_github_oauth_configured():
         return redirect(url_for("main.login"))
-    redirect_uri = url_for("main.authorize", _external=True)
-    return github_oauth.github.authorize_redirect(redirect_uri)
+    app_url = current_app.config["APP_URL"]
+    if not app_url:
+        return github_oauth.github.authorize_redirect(url_for("main.authorize", _external=True))
+    # The OAuth state cookie must be set on the same host that receives the callback.
+    if request.host.lower() != urlsplit(app_url).netloc:
+        return redirect(app_url + url_for("main.login_github"))
+    return github_oauth.github.authorize_redirect(app_url + url_for("main.authorize"))
 
 
 @main_bp.route("/authorize")
 def authorize():
-    token = github_oauth.github.authorize_access_token()
-    resp = github_oauth.github.get("user", token=token)
-    profile = resp.json()
-    session.clear()
-    session["user"] = {"id": str(profile["id"]), "login": profile["login"]}
+    try:
+        token = github_oauth.github.authorize_access_token()
+        resp = github_oauth.github.get("user", token=token)
+        resp.raise_for_status()
+        user = parse_github_profile(resp.json())
+    except OAuthError:
+        current_app.logger.warning("GitHub OAuth authorization failed")
+        flash("GitHub authorization failed. Please try again.", "error")
+        return redirect(url_for("main.login"))
+    except (requests.RequestException, ValueError, KeyError, TypeError):
+        current_app.logger.warning("GitHub OAuth profile lookup failed")
+        flash("GitHub authentication is unavailable. Please try again.", "error")
+        return redirect(url_for("main.login"))
+    start_user_session(user)
     return redirect(url_for("main.dashboard"))
 
 
-@main_bp.route("/logout")
+@main_bp.route("/logout", methods=["POST"])
+@login_required
 def logout():
-    user = session.get("user")
-    if user:
-        # Auto clean-up decrypted files on logout (Spec To-Do #3)
+    user = request.current_user
+    revoke_user_session()
+    try:
         _, dec_dir = _user_dirs(user["id"])
         for fname in os.listdir(dec_dir):
             os.remove(os.path.join(dec_dir, fname))
-    session.clear()
+    except OSError:
+        current_app.logger.exception("Failed to purge decrypted files during logout")
+        flash("Signed out, but some decrypted files could not be removed.", "error")
+        return redirect(url_for("main.login"))
     return redirect(url_for("main.login"))
 
 
@@ -101,7 +119,7 @@ def dashboard():
     encrypted_files = [f.replace("encrypted_", "", 1) for f in os.listdir(up_dir) if f.startswith("encrypted_")]
     decrypted_files = os.listdir(dec_dir)
     return render_template(
-        "dashboard.html",
+        "secure_file_storage.html",
         user=request.current_user,
         encrypted_files=encrypted_files,
         decrypted_files=decrypted_files,
@@ -124,21 +142,30 @@ def file_upload():
 
     raw_bytes = uploaded.read()
 
-    # Pre-storage malware scan
-    is_clean, scan_msg = scan_file_bytes(raw_bytes, result)
-    if not is_clean:
-        current_app.logger.warning(f"Upload blocked for user {request.current_user['id']}: {scan_msg}")
-        return (jsonify({"error": scan_msg}), 400) if _is_api_request() else (flash(scan_msg, "error") or redirect(url_for("main.dashboard")))
+    # TODO: Scan uploads for malware before storage.
+    current_app.logger.warning("TODO: Malware scanning is not implemented; upload is not scanned.")
 
     encrypted_data = encrypt_bytes(raw_bytes, password)
     up_dir, _ = _user_dirs(request.current_user["id"])
     save_path = os.path.join(up_dir, f"encrypted_{result}")
 
-    with open(save_path, "wb") as f:
-        f.write(encrypted_data)
+    try:
+        f = open(save_path, "xb")
+    except FileExistsError:
+        msg = f"A file named '{result}' already exists."
+        return (jsonify({"error": msg}), 409) if _is_api_request() else (flash(msg, "error") or redirect(url_for("main.dashboard")))
+    try:
+        with f:
+            f.write(encrypted_data)
+    except OSError:
+        try:
+            os.remove(save_path)
+        except OSError:
+            current_app.logger.exception("Failed to remove incomplete encrypted upload")
+        raise
 
-    current_app.logger.info(f"User {request.current_user['id']} uploaded encrypted_{result} ({scan_msg})")
-    msg = f"Uploaded and encrypted '{result}' ({scan_msg})."
+    current_app.logger.info(f"User {request.current_user['id']} uploaded encrypted_{result}")
+    msg = f"Uploaded and encrypted '{result}'. Warning: malware scanning is TODO; file was not scanned."
     return (jsonify({"message": msg, "filename": result}), 201) if _is_api_request() else (flash(msg, "success") or redirect(url_for("main.dashboard")))
 
 
@@ -149,7 +176,13 @@ def file_retrieve(filename):
     if not valid:
         return jsonify({"error": safe_name}), 400
 
-    password = request.form.get("password") or (request.json or {}).get("password", "")
+    json_data = request.get_json(silent=True) if request.is_json else {}
+    if not isinstance(json_data, dict):
+        return jsonify({"error": "A JSON object is required."}), 400
+    password = request.form.get("password") or json_data.get("password", "")
+    if not isinstance(password, str) or not password:
+        msg = "A decryption password is required."
+        return (jsonify({"error": msg}), 400) if _is_api_request() or request.is_json else (flash(msg, "error") or redirect(url_for("main.dashboard")))
     up_dir, dec_dir = _user_dirs(request.current_user["id"])
     enc_path = os.path.join(up_dir, f"encrypted_{safe_name}")
 

@@ -1,0 +1,14 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="row" style="justify-content: space-between;">
+  <h1>Vault — {{ user.login }}</h1>
+  <form action="{{ url_for('main.logout') }}" method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="danger" type="submit">Logout & Purge Decrypted</button>
+  </form>
+</div>
+
+{% include "file_upload.html" %}
+{% include "file_list.html" %}
+{% include "file_download.html" %}
+{% endblock %}

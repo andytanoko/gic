@@ -1,0 +1,10 @@
+<div class="card">
+  <h2>1. Upload & Encrypt File</h2>
+  <p>Warning: Malware scanning is TODO; uploaded files are not scanned.</p>
+  <form action="{{ url_for('main.file_upload') }}" method="POST" enctype="multipart/form-data" class="row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="file" name="file" required>
+    <input type="password" name="password" placeholder="Encryption Password" required>
+    <button type="submit">Upload & Encrypt</button>
+  </form>
+</div>

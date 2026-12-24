@@ -1,4 +1,7 @@
 .env
+cacert.pem
+# Source documents are not published.
+doc/
 __pycache__/
 app/decrypted_file/
 app/upload_files/
