@@ -51,7 +51,7 @@ Each task lists the criteria in [requirements.md](requirements.md) that it serve
 ## Open
 
 - [ ] 15. Verify outside this machine
-  - [ ] 15.1 Sign in with a real GitHub OAuth app.
-  - [ ] 15.2 Run the CI workflow on GitHub.
+  - [x] 15.1 Sign in with a real GitHub OAuth app.
+  - [x] 15.2 Run the CI workflow on GitHub.
   - [ ] 15.3 Choose a domain name and HTTPS setup (Q5).
   - _Requirements: 1.1, 2.4, 10.1_

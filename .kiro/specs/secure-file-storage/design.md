@@ -96,4 +96,5 @@ The CSRF token is read from the `csrf_token` form field, or from the `X-CSRFToke
 
 - Automated: the 28 tests in the [test key](requirements.md#test-key).
 - Checked by hand on 2026-12-24: container build and run, `curl` flows, startup with the PDF's `.env` variables, screenshots.
-- Still needed: a live GitHub sign-in and a CI run on GitHub.
+- Verified on 2026-12-24: a live GitHub sign-in, and the CI workflow on GitHub.
+- The dependency audit in CI is non-blocking and currently reports advisories for the pinned packages.

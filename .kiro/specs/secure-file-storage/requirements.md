@@ -48,7 +48,7 @@ This specification traces each acceptance criterion to `SFSD README.pdf`, which 
 
 | ID | Acceptance criterion | Source | Status | Evidence |
 | --- | --- | --- | --- | --- |
-| 1.1 | WHEN a browser user signs in, THE SYSTEM SHALL use GitHub OAuth and create a session only after a successful callback and identity lookup. | L11, L29 (p1) | Done | T6, T7. A live GitHub sign-in is not verified. |
+| 1.1 | WHEN a browser user signs in, THE SYSTEM SHALL use GitHub OAuth and create a session only after a successful callback and identity lookup. | L11, L29 (p1) | Done | T6, T7. Live GitHub sign-in verified on 2026-12-24. |
 | 1.2 | IF a request is not authenticated, THEN THE SYSTEM SHALL deny file operations. | L11, L29 (p1) | Done | T1, T2, T13 |
 | 1.3 | THE SYSTEM SHALL read `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` from configuration. | L87 (p2), L97-L98 (p3) | Done | S6 |
 | 1.4 | WHEN a request carries a GitHub bearer token, THE SYSTEM SHALL validate it with GitHub and resolve a stable user ID. | L127-L154 (p3-4) | Done | T4, T5 |
@@ -162,7 +162,7 @@ Note on 8.6: the only explicit PDF text is inside a To-Do item. It is kept despi
 
 | ID | Acceptance criterion | Source | Status | Evidence |
 | --- | --- | --- | --- | --- |
-| 10.1 | THE SYSTEM SHALL run on Python 3.9.5 or later. | L85 (p2), D6 | Partial | 28 tests pass locally on 3.9.5 and 3.15.3. Other versions are untested. CI has not run on GitHub. |
+| 10.1 | THE SYSTEM SHALL run on Python 3.9.5 or later. | L85 (p2), D6 | Partial | 28 tests pass locally and in CI on 3.9.5 and 3.15.3. Other versions are untested. |
 | 10.2 | THE SYSTEM SHALL load `SECRET_KEY` and the GitHub credentials from `.env`. | L89-L98 (p2-3) | Checked | Startup with a `.env` file only. |
 | 10.3 | THE SYSTEM SHALL use `FLASK_APP_URL`. | L99 (p3) | Done | T14 |
 | 10.4 | THE SYSTEM SHALL use the certificate at `SSL_CERT_PATH`. | L100 (p3), D7 | Done | S6 |
