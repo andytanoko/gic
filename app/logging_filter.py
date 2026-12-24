@@ -1,6 +1,8 @@
 import logging
 import re
 
+LOG_FORMATTER = logging.Formatter("%(asctime)s [%(levelname)s] %(message)s")
+
 
 class SensitiveDataFilter(logging.Filter):
     PATTERNS = [

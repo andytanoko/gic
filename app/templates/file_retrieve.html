@@ -1,0 +1,5 @@
+<form action="{{ url_for('main.file_retrieve', filename=fname) }}" method="POST" class="row" style="margin:0;">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="password" name="password" placeholder="Decryption Password" required>
+  <button type="submit">Decrypt</button>
+</form>

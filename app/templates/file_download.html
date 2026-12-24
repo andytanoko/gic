@@ -1,0 +1,11 @@
+<div class="card">
+  <h2>3. Ready to Download (Decrypted Staging)</h2>
+  {% for fname in decrypted_files %}
+    <div class="row">
+      <span>{{ fname }}</span>
+      <a href="{{ url_for('main.file_download', filename=fname) }}"><button>Download</button></a>
+    </div>
+  {% else %}
+    <p>No decrypted files staged.</p>
+  {% endfor %}
+</div>

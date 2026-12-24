@@ -1,5 +1,17 @@
 import os
+from werkzeug.serving import WSGIRequestHandler
 from werkzeug.utils import secure_filename
+
+
+class CsrfHeaderRequestHandler(WSGIRequestHandler):
+    """The development server drops header names containing "_"; this keeps the `csrf_token` one."""
+
+    def make_environ(self):
+        environ = super().make_environ()
+        token = self.headers.get("csrf_token")
+        if token:
+            environ["HTTP_CSRF_TOKEN"] = token
+        return environ
 
 
 def get_allowed_extensions() -> set:

@@ -1,0 +1,12 @@
+<div class="card">
+  <h2>2. Encrypted Vault Files</h2>
+  {% for fname in encrypted_files %}
+    <div class="row">
+      <strong>{{ fname }}</strong>
+      {% include "file_retrieve.html" %}
+      {% include "file_delete.html" %}
+    </div>
+  {% else %}
+    <p>No encrypted files stored yet.</p>
+  {% endfor %}
+</div>
