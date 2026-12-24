@@ -22,7 +22,7 @@ The source requirements are in `SFSD README.pdf`, which is kept outside this rep
 ## Requirements
 
 - The source requirements specify Python 3.9.5 or later. CI is configured to test Python 3.9.5 and 3.15.3; intermediate versions are not covered by CI. Python 3.9 is end-of-life and no longer receives security fixes.
-- Dependencies listed in `requirements.txt`
+- Dependencies listed in `requirements.txt`. Use Python 3.10 or later where you can: the newest security fixes for Authlib, requests, and python-dotenv do not support 3.9, so Python 3.9 installs older versions with known advisories.
 
 ## Project layout
 

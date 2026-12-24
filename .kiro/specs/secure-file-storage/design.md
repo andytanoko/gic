@@ -97,4 +97,4 @@ The CSRF token is read from the `csrf_token` form field, or from the `X-CSRFToke
 - Automated: the 28 tests in the [test key](requirements.md#test-key).
 - Checked by hand on 2026-12-24: container build and run, `curl` flows, startup with the PDF's `.env` variables, screenshots.
 - Verified on 2026-12-24: a live GitHub sign-in, and the CI workflow on GitHub.
-- The dependency audit in CI is non-blocking and currently reports advisories for the pinned packages.
+- The dependency audit in CI is non-blocking. On 2026-12-24 it was clean on Python 3.15.3. On 3.9.5, advisories remain for packages whose fixes need Python 3.10 or later, so `requirements.txt` pins Authlib, requests, and python-dotenv by Python version.
